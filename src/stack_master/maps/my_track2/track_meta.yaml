@@ -1,0 +1,6 @@
+start_pose:
+  x: -3.2285744578045943
+  y: 5.491884985306254
+  theta: -1.5512015021262835
+reverse: false
+start_pose_source: rviz
