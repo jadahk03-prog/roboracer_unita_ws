@@ -26,8 +26,6 @@ time_trials.launch.xml
 ├── [obstacles] detect               (perception.yaml)
 ├── [obstacles] tracking             (perception.yaml)
 ├── [obstacles] spline_node          (perception.yaml, 출력 remap → static_otwpnts)
-├── [relocalize] lap_analyser, auto_relocalizer
-├── [qual] qual_scheduler, qual_hud
 └── simple_mux                       (조이스틱 게이트)
 ```
 
@@ -43,8 +41,6 @@ time_trials.launch.xml
 | `obstacles` | true | detect·tracking·spline_node 실행, state_machine `timetrials_only = not obstacles` |
 | `localization` | true | localization(+hardware) 포함 |
 | `braking` | true | `ackermann_to_vesc` 브레이크 제어 |
-| `relocalize` / `relocalize_every_n_laps` | true / 3 | N랩마다 `/initialpose` 자동 재발행 |
-| `qual` 계열 | false | 예선용 랩 기반 sector scaling 변경 |
 | `joy_max_speed` | 5.0 | 수동 주행 최고속도 |
 | `rviz` / `foxglove` | false / false | 시각화 |
 

@@ -33,7 +33,7 @@
 | 조향 한계 0.2954 | `controller.yaml steer_max`, `TT`·`head_to_head`의 `joy_max_steer`, `joy_teleop.yaml` (vesc.yaml 서보 값에서 유도) |
 | 라이다 오프셋 0.277 | URDF, `ftg_laser_offset_x` (시뮬레이터 `sim.yaml`은 0.275) |
 | 웨이포인트 간격 0.1 m | state_machine 하드코딩(`state_machine_node.py:177`) ↔ 레이스라인 생성 간격 |
-| `t_clip_min` | `controller.yaml`(fallback), 맵 `speed_scaling.yaml`(섹터별 우선), `qual_scheduler`(덮어씀) |
+| `t_clip_min` | `controller.yaml`(fallback), 맵 `speed_scaling.yaml`(섹터별 우선) |
 
 ## 2. 코드상 버그 / 주의점
 
@@ -59,7 +59,6 @@
 - `global_tracking.yaml` 21-25행: h2h에서 0.10으로 덮어쓴다고 되어 있지만 실제로는 덮어쓰지 않습니다
 - `state_machine_params.yaml`: `static_overtake_max_speed_mps` 주석은 6.0, 값은 10.0, 코드 기본값은 3.0입니다. `TT` 주석은 "3 m/s 미만"이라고 되어 있습니다
 - `time_trials.launch.xml` 100-110행: 조이스틱 버튼을 "누르고 있어야" 한다고 되어 있지만 실제 동작은 토글입니다
-- `time_trials.launch.xml` 65-66행: qual 수치가 실제 인자 기본값과 다릅니다
 - `controller.yaml`: `ftg_use_map`이 "OFF"라고 되어 있지만 실제 값은 true입니다. FOV 설명 "±45°"는 실제로 ±40°입니다
 - `base_system.launch.xml`, `hardware.launch.xml` 헤더 설명이 오래되었습니다
 - `spline_node.py:254`: latest_threshold를 0.25 s로 언급하지만 실제 값은 1.0 s입니다
