@@ -5,7 +5,7 @@ sector_tuner:
     Sector0:
       start: 0
       end: 214
-      scaling: 1.0
+      scaling: 0.7
       t_clip_min: 1.1
       only_FTG: false
       no_FTG: false

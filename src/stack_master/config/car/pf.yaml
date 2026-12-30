@@ -29,7 +29,7 @@ particle_filter:
     # Every 18th beam. The UST-10LX returns 1081, so the filter weighs ~60 per
     # particle - enough to localise, cheap enough to run 2000 particles.
     angle_step: 18
-    max_particles: 1000
+    max_particles: 2000
     squash_factor: 2.2
 
     viz: 1
