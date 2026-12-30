@@ -501,9 +501,15 @@ class SplineNode(Node):
         # corridor - which for the second obstacle means there is no corridor.
         obstacle = blocking[0]
         leader_ahead = ahead(blocking[0])
-        chain = sorted(
-            (o for o in in_range if ahead(o) >= leader_ahead - 1e-3), key=ahead)
-        gaps = [ahead(o) for o in chain]
+        # The leader goes first by construction, and anything up to 1 mm behind
+        # it counts as level with it. Sorting it in with the rest let such an
+        # obstacle take slot 0, and its negative offset wrapped to a whole lap
+        # ahead: the control points stopped increasing and CubicSpline raised,
+        # which killed the node.
+        chain = [obstacle] + sorted(
+            (o for o in in_range
+             if o is not obstacle and ahead(o) >= leader_ahead - 1e-3), key=ahead)
+        gaps = [max(ahead(o), leader_ahead) for o in chain]
         apex_s = obstacle.s_center
         leader_gap = gaps[0]
 
@@ -516,7 +522,7 @@ class SplineNode(Node):
             whole of it, so the narrowest track anywhere in there is what
             decides. One member means one sample, i.e. the old check.
             """
-            member_s = [apex_s + (o.s_center - apex_s) % max_s for o in members]
+            member_s = [apex_s + max(0.0, ahead(o) - leader_ahead) for o in members]
             left = max(o.d_left for o in members) + self.evasion_distance
             right = min(o.d_right for o in members) - self.evasion_distance
             bound_left, bound_right = self._tightest_bounds(
