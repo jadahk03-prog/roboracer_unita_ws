@@ -199,8 +199,6 @@ class Controller:
         self.speed_command = self.calc_speed_command(v, self.future_lat_e_norm)
         #-----------------------------------------Future-------------------------------------------
 
-        self.speed_command = self.speed_adjust_heading(self.speed_command)
-
         # POSTPROCESS for acceleration/speed decision
 
         # Only advance the last-valid anchor on a finite command; np.isfinite
@@ -251,19 +249,7 @@ class Controller:
             steering_angle = self.curr_steering_angle
             self.current_steer_command = steering_angle
 
-        speed = self.AEB_for_weird_local_wpnt(speed)
-
         return speed, acceleration, jerk, steering_angle, L1_point, L1_distance, self.idx_nearest_waypoint, self.curvature_waypoints, self.future_position
-
-    def AEB_for_weird_local_wpnt(self, speed):
-        nearest_local_wpnt = self.waypoint_array_in_map[self.idx_nearest_waypoint, :2]
-
-        local_wpnt_dist = np.sqrt((self.position_in_map[0, 0] - nearest_local_wpnt[0])**2 + (self.position_in_map[0, 1] - nearest_local_wpnt[1])**2)
-
-        if local_wpnt_dist >= self.AEB_thres:
-            return 2.0
-        else:
-            return speed
 
     def calc_steering_angle_for_future(self, future_L1_point, L1_distance, yaw, furture_lat_e_norm, v):
         """
@@ -309,7 +295,7 @@ class Controller:
             idx_future_la_steer = self.nearest_waypoint(la_position_steer, self.waypoint_array_in_map[:, :2])
             speed_la_for_lu = self.waypoint_array_in_map[idx_future_la_steer, 2]
 
-        speed_for_lu = self.speed_adjust_lat_err(speed_la_for_lu, furture_lat_e_norm)
+        speed_for_lu = speed_la_for_lu
 
         Future_L1_vector = np.array([future_L1_point[0] - self.future_position[0, 0], future_L1_point[1] - self.future_position[0, 1]])
 
@@ -450,8 +436,6 @@ class Controller:
             self.i_gap = 0
             self.trailing_initialized = False
             speed_command = global_speed
-
-        speed_command = self.speed_adjust_lat_err(speed_command, lat_e_norm)
 
         return speed_command
 
@@ -605,49 +589,6 @@ class Controller:
         lat_e_clip = np.clip(future_lat_err, a_min=min_lat_e, a_max=max_lat_e)
         lat_e_norm = ((lat_e_clip - min_lat_e) / (max_lat_e - min_lat_e))
         return lat_e_norm, future_lat_err
-
-    def speed_adjust_lat_err(self, global_speed, lat_e_norm):
-        """
-        Reduce speed from the global_speed based on the lateral error
-        and curvature of the track. lat_e_coeff scales the speed reduction:
-        lat_e_coeff = 0: no account for lateral error
-        lat_e_coaff = 1: maximum accounting
-
-        Returns:
-            global_speed: the speed we want to follow
-        """
-        # scaling down global speed with lateral error and curvature
-        lat_e_coeff = self.lat_err_coeff  # must be in [0, 1]
-        lat_e_norm *= self.speed_factor_for_lat_err
-        curv = np.clip(2*(np.mean(self.curvature_waypoints)/0.8) - 2, a_min=0.0, a_max=1.0)  # 0.8 ca. max curvature mean
-        curv *= self.speed_factor_for_curvature
-        global_speed *= (1.0 - lat_e_coeff + lat_e_coeff*np.exp(-lat_e_norm*curv))
-        return global_speed
-
-    def speed_adjust_heading(self, speed_command):
-        """
-        Reduce speed from the global_speed based on the heading error.
-        If the difference between the map heading and the actual heading
-        is larger than 10 degrees, the speed gets scaled down linearly up to 0.5x
-
-        Returns:
-            global_speed: the speed we want to follow
-        """
-
-        heading = self.position_in_map[0, 2]
-        map_heading = self.waypoint_array_in_map[self.idx_nearest_waypoint, 6]
-        if abs(heading - map_heading) > np.pi:
-            heading_error = 2*np.pi - abs(heading - map_heading)
-        else:
-            heading_error = abs(heading - map_heading)
-
-        if heading_error < self.heading_error_thres*np.pi/180:  # 10 degrees error is okay
-            return speed_command
-        elif heading_error < np.pi/2:
-            scaler = 1 - 0.5 * heading_error/(np.pi/2)
-        else:
-            scaler = 0.5
-        return speed_command * scaler
 
     def compute_future_heading_correction(self, L1_vector, yaw, dt, speed,
                                alpha=0.1, v_threshold=15.0,

@@ -42,6 +42,10 @@ controller_manager:
     m_l1: 0.67 #0.47 -> 0.67 
     q_l1: 0.0 # -0.2
     speed_lookahead: 0.25 # 0.25
+    # No effect any more: the speed reductions these tuned were removed from
+    # Controller.py - lat_err_coeff, speed_factor_for_lat_err,
+    # speed_factor_for_curvature, heading_error_thres, AEB_thres. Still listed
+    # because controller_manager declares and passes them.
     lat_err_coeff: 1.0
     acc_scaler_for_steer: 1.0
     dec_scaler_for_steer: 1.0
@@ -135,5 +139,5 @@ controller_manager:
     # in metres. 0 takes the roomiest heading wherever it points.
     ftg_forward_bias: 0.35
     # [m] base_link -> laser, from albomb_sensors.xacro's laser_joint.
-    ftg_laser_offset_x: 0.259
+    ftg_laser_offset_x: 0.277
     save_params: false

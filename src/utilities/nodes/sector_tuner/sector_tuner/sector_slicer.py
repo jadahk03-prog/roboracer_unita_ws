@@ -35,7 +35,7 @@ class SectorSlicer(Node):
         # of it, so a freshly sliced map is slow until someone raises it rather
         # than unable to go fast without an edit and a rebuild.
         self.speed_limit = 1.0
-        self.speed_scaling = 0.5
+        self.speed_scaling = 1.0
         # Written alongside the scaling because the controller's L1 lookahead floor
         # is paired with it - see controller.yaml. This has to be emitted here: the
         # dump below rewrites speed_scaling.yaml whole, so a field the slicer does

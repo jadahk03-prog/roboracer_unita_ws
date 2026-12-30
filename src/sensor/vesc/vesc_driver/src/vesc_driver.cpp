@@ -58,7 +58,6 @@ VescDriver::VescDriver(const rclcpp::NodeOptions & options)
   duty_cycle_limit_(this, "duty_cycle", -1.0, 1.0),
   current_limit_(this, "current"),
   brake_limit_(this, "brake"),
-  speed_limit_(this, "speed"),
   position_limit_(this, "position"),
   servo_limit_(this, "servo", 0.0, 1.0),
   driver_mode_(MODE_INITIALIZING),
@@ -350,7 +349,7 @@ void VescDriver::brakeCallback(const Float64::SharedPtr brake)
 void VescDriver::speedCallback(const Float64::SharedPtr speed)
 {
   if (driver_mode_ == MODE_OPERATING) {
-    vesc_.setSpeed(speed_limit_.clip(speed->data));
+    vesc_.setSpeed(speed->data);
   }
 }
 

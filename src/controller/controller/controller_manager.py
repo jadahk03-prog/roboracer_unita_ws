@@ -178,7 +178,7 @@ class ControllerManager(Node):
             map_probe_step_m=self._get_param('ftg_map_probe_step_m', 0.15),
             min_lidar_clearance_m=self._get_param('ftg_min_lidar_clearance_m', 0.35),
             forward_bias=self._get_param('ftg_forward_bias', 0.35),
-            laser_offset_x=self._get_param('ftg_laser_offset_x', 0.259),
+            laser_offset_x=self._get_param('ftg_laser_offset_x', 0.277),
             min_gap_m=self._get_param('ftg_min_gap_m', 0.34),
             bubble_max_frac=self._get_param('ftg_bubble_max_frac', 0.25),
         )

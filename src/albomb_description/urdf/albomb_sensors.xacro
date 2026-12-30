@@ -64,10 +64,11 @@
        reads it back through TF to rotate the IMU into the car's axes, and
        cartographer tracks in this frame, so an error here rotates the
        controller's yaw rate and tilts the map with no other symptom. -->
+  <!-- Approximate IMU position measured at the VESC case center. -->
   <joint name="imu_joint" type="fixed">
     <parent link="${car_name}/base_link"/>
     <child link="${car_name}/imu"/>
-    <origin xyz="0.07 0.0 ${wheel_radius+0.04}" rpy="0 0 -1.5708"/>
+    <origin xyz="0.202 0.0 0.094" rpy="0 0 -1.5708"/>
   </joint>
 
   <link name="${car_name}/laser">
@@ -83,7 +84,7 @@
   <joint name="laser_joint" type="fixed">
     <parent link="${car_name}/base_link"/>
     <child link="${car_name}/laser"/>
-    <origin xyz="0.259 0.0 ${wheel_radius+0.0768}" rpy="0 0 0"/>
+    <origin xyz="0.277 0.0 0.1314" rpy="0 0 0"/>
   </joint>
 
   

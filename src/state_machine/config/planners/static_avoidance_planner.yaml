@@ -79,9 +79,5 @@ is_closed: False
 # makes the profile gentler rather than slower outright.
 vel_planner_safety_factor: 0.6
 
-# [m/s] Hard ceiling on the avoidance path, which is the knob that actually
-# answers "too fast". The static branch only arms below 3.0 m/s anyway, and
-# this corridor is a metre wide with 16 cm of clearance either side of the
-# obstacle. Raise it once the manoeuvre looks calm:
-#   ros2 param set /state_machine static_avoidance_planner.max_speed_mps 2.0
-max_speed_mps: 2.0
+# No max_speed_mps: the avoidance path runs at the speed the ggv profile gives.
+# Setting it here (m/s) brings the ceiling back.

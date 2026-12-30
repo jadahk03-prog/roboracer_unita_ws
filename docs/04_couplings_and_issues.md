@@ -31,9 +31,8 @@
 |---|---|
 | wheelbase 0.324 | `controller.yaml`, `vesc.yaml`, URDF `albomb_core.xacro` |
 | 조향 한계 0.2954 | `controller.yaml steer_max`, `TT`·`head_to_head`의 `joy_max_steer`, `joy_teleop.yaml` (vesc.yaml 서보 값에서 유도) |
-| 라이다 오프셋 0.259 | URDF, `ftg_laser_offset_x` (시뮬레이터 `sim.yaml`은 0.275) |
+| 라이다 오프셋 0.277 | URDF, `ftg_laser_offset_x` (시뮬레이터 `sim.yaml`은 0.275) |
 | 웨이포인트 간격 0.1 m | state_machine 하드코딩(`state_machine_node.py:177`) ↔ 레이스라인 생성 간격 |
-| 속도 상한 8 m/s | `vesc.yaml speed_max` 35400 erpm ÷ 4425 — map_win2 레이스라인(×0.9)은 최대 약 10.4 m/s 요구 |
 | `t_clip_min` | `controller.yaml`(fallback), 맵 `speed_scaling.yaml`(섹터별 우선), `qual_scheduler`(덮어씀) |
 
 ## 2. 코드상 버그 / 주의점

@@ -138,15 +138,10 @@ state_machine:
       hyst_timer_sec: 1.0
       killing_timer_sec: 2.0
 
-      # [m/s] Ceiling on the avoidance path, the same knob static avoidance
-      # uses. Without it get_planner_param returns None, max_speed stays None
-      # and the ggv profile runs the evasion swerve at raceline speed through a
-      # metre-wide corridor. Static is held at 2.0; dynamic gets a little more
-      # because it also has to close on a moving car, not just pass a box.
-      max_speed_mps: 2.5
+      # No max_speed_mps: the avoidance path runs at the ggv profile's speed.
 
       # [-] Scales motor accel/brake limits only - it does not bound cornering
-      # speed, max_speed_mps does. Static uses 0.6.
+      # speed. Static uses 0.6.
       vel_planner_safety_factor: 0.7
 
       # [m] Clearance the state machine demands beyond half the car's width

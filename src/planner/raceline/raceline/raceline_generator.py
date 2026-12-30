@@ -203,7 +203,8 @@ class RacelineGenerator(Node):
         binary = map_io.binarize(
             image, map_meta,
             filter_kernel_size=int(self.get_parameter('filter_kernel_size').value))
-        skeleton = skeletonize(binary, method='lee')
+        # Newer skimage returns bool here, older uint8; cv2.findContours needs uint8.
+        skeleton = (skeletonize(binary, method='lee') > 0).astype(np.uint8) * 255
 
         start_pose, pose_source = self._resolve_start_pose()
 

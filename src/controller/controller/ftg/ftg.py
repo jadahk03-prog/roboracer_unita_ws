@@ -64,7 +64,7 @@ class FTG:
     # [m] base_link -> laser, from albomb_sensors.xacro's laser_joint. The
     # scan's bearings are measured here, not at the car's origin, and 0.26 m
     # is a quarter of the narrowest part of this track.
-    LASER_OFFSET_X = 0.259            # ftg_laser_offset_x
+    LASER_OFFSET_X = 0.277            # ftg_laser_offset_x
 
     # [m] What has to fit through a gap before it is worth steering at.
     #

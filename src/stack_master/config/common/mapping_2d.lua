@@ -31,7 +31,7 @@
 --     CHECK(sensor_to_tracking->translation().norm() < 1e-5)
 --         << "The IMU frame must be colocated with the tracking frame."
 --
--- and the racecar's IMU sits at (0.07, 0, 0.09) from base_link, so tracking on
+-- and the racecar's IMU sits at (0.202, 0, 0.094) from base_link, so tracking on
 -- base_link would abort at the first IMU message. Tracking on ego_racecar/imu
 -- makes that transform the identity. published_frame stays on base_link; only
 -- the IMU->tracking transform is constrained.

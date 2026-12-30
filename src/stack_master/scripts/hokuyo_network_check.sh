@@ -5,7 +5,7 @@
 
 set -u
 
-readonly INTERFACE="enP8p1s0"
+readonly INTERFACE="${HOKUYO_INTERFACE:-enp86s0}"
 readonly JETSON_CIDR="192.168.0.15/24"
 readonly LIDAR_IP="192.168.0.10"
 readonly CHECK_INTERVAL_SECONDS="5"

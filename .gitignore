@@ -67,3 +67,7 @@ rosbag2_*/
 *.svg.prof
 perf.data*
 
+
+# Backups the web panel makes before every save.
+src/stack_master/web_panel/backups/
+src/stack_master/maps/*/backup/

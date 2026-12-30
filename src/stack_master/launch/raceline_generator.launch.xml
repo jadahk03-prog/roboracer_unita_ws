@@ -37,6 +37,11 @@
   <arg name="start_pose_timeout" default="30.0"
        description="[s] wait for an RViz 2D Pose Estimate; 0 disables the wait"/>
 
+  <arg name="foxglove" default="false"
+       description="Serve the topics over websocket; its /initialpose publish
+                    tool can click the start line instead of RViz"/>
+  <arg name="foxglove_port" default="8765"/>
+
   <let name="maps_dir" value="$(find-pkg-share stack_master)/maps"/>
   <let name="config_dir" value="$(find-pkg-share stack_master)/config"/>
 
@@ -79,6 +84,11 @@
       <param name="save_dir" value="$(var maps_dir)/$(var map)"/>
     </node>
   </group>
+
+  <node pkg="foxglove_bridge" exec="foxglove_bridge" name="foxglove_bridge"
+        output="screen" if="$(var foxglove)">
+    <param name="port" value="$(var foxglove_port)"/>
+  </node>
 
   <node pkg="rviz2" exec="rviz2" name="rviz2" if="$(var rviz)"
         args="-d $(find-pkg-share raceline)/rviz/raceline.rviz"/>
