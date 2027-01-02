@@ -1,0 +1,76 @@
+# Settings for analyze_vehicle_dynamics.py and generate_vehicle_csv.py.
+#
+# Mass, drag, v_max, the ERPM gain and the wheelbase are NOT here: they are read
+# from the files the car drives on, so the two cannot drift apart.
+vehicle_files:            # relative to the workspace root
+  ini: src/stack_master/config/car/racecar_f110.ini
+  vesc: src/stack_master/config/car/vesc.yaml
+  csv_dir: src/stack_master/config/car/veh_dyn_info
+
+frames:
+  base: ego_racecar/base_link
+  laser: ego_racecar/laser
+  # [x, y, z, roll, pitch, yaw] used only when the bag has no /tf_static.
+  # Same numbers as albomb_sensors.xacro.
+  fallback_imu: [0.202, 0.0, 0.094, 0.0, 0.0, -1.5708]
+  fallback_laser: [0.277, 0.0, 0.1314, 0.0, 0.0, 0.0]
+
+imu:
+  # auto: check the URDF's mounting yaw against the wheels and the gyro, and use
+  #       the yaw the data supports when it clearly disagrees (always reported).
+  # urdf: trust the URDF whatever the data says.
+  mounting: auto
+  min_correlation: 0.6    # below this the check is called inconclusive
+
+signals:
+  dt: 0.02                # [s] common grid; /vesc/sensors/core is 50 Hz
+  max_gap: 0.1            # [s] no interpolation across a longer hole
+  sg_window: 0.22         # [s] Savitzky-Golay window for the speed derivative
+  sg_order: 2
+  rest_speed: 0.03        # [m/s] ...
+  rest_yaw_rate: 0.03     # [rad/s] ...and this: the car is standing still
+  rest_min_time: 1.0      # [s] of standing still needed for an IMU bias
+  pitch_tau: 1.0          # [s] leak of the gyro pitch integral
+
+events:
+  bin_width: 0.25         # [m/s]
+  v_min: 0.5              # [m/s] below this the sensorless observer is not trusted
+  min_duration: 0.16      # [s]
+  settle: 0.10            # [s] dropped from the start of an event: force builds up
+  straight_ay: 1.5        # [m/s2] |v * yaw rate| under this counts as straight
+  accel_speed_error: 0.5  # [m/s] command above measured by this: full demand
+  brake_speed_error: 0.3  # [m/s] command below measured by this
+  brake_current: 2.0      # [A] of negative motor current that means braking
+  slip_accel: 2.5         # [m/s2] wheel and body acceleration differ by more
+  impact_accel: 12.0      # [m/s2] body acceleration no tyre can make
+  exclude_around: 0.1     # [s] dropped on both sides of a slip or an impact
+
+statistics:
+  min_events: 3           # independent events before a speed is called measured
+  high_events: 6          # ... and before it is called reliable
+  high_spread: 0.15       # relative 95 % interval half width for "reliable"
+  reproduced_share: 0.25  # share of events that must reach the reported value
+
+lateral:
+  sustain: 0.16           # [s] an acceleration has to last
+  min_steer: 0.10         # [rad] for the understeer check
+  hold: 0.24              # [s] steering held this long, so it is not yaw lag
+  pure_ax: 1.5            # [m/s2] no harder braking or accelerating than this
+  min_ay: 2.0             # [m/s2]
+  understeer_ratio: 0.75  # yaw rate / kinematic yaw rate, relative to low ay
+  # true: a speed goes into ggv.csv only with evidence of the tyre limit there.
+  require_limit: true
+
+lidar:
+  wall_height: 0.20       # [m]
+  beam_step: 4            # every n-th beam
+  max_expected: 10.0      # [m] walls further than this are ignored
+  tolerance: [0.30, 0.05] # [m, fraction of range] still the same wall
+  front_sectors: [15, 30, 45]   # [deg] half widths
+  side_sector: [60, 120]        # [deg] the control: pitch barely moves these
+  max_side_loss: 0.30     # more than this lost at the SIDES: the pose is wrong, skip
+  baseline_accel: 0.5     # [m/s2] below this the car is "not accelerating"
+  accel_bin: 0.5          # [m/s2]
+  map_bin: 0.5            # [m] of track the map-structure baseline is made of
+  onset_margin: 0.05      # rise in the loss ratio that counts as a problem
+  jump_margin: 0.02       # [m] rise in the localisation jump that counts
