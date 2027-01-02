@@ -83,9 +83,13 @@ particle_filter:
     # x and y equal on purpose: the noise is added in the map frame, so unequal
     # values would tie position uncertainty to the map axes rather than to the
     # car, making the filter behave differently depending on how the track was
-    # mapped. Too little noise diverges at speed, so both take the larger value.
-    motion_dispersion_x: 0.05
-    motion_dispersion_y: 0.05
+    # mapped. Too little noise diverges at speed.
+    #
+    # 0.05 -> 0.02. Added on every scan, 0.05 let the estimate wander along the
+    # corridor. Replaying the 2026-12-30 drive, 0.02 halved the jumps (p95 9.5
+    # to 4.9 cm). If the car loses its position at speed, go back up first.
+    motion_dispersion_x: 0.02
+    motion_dispersion_y: 0.02
     motion_dispersion_theta: 0.25
 
     # Leave this at 2 - calc_range_repeat_angles.

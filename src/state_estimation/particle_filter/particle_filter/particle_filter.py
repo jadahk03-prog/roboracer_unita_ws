@@ -361,7 +361,11 @@ class ParticleFiler(Node):
             else:
                 bx, by, byaw = pose[0], pose[1], pose[2]
             odom = Odometry()
-            odom.header.stamp = self.get_clock().now().to_msg()
+            # The scan's time, not now(): lidarCB moves the particles to this
+            # scan's stamp before weighing them, so that is when the pose was
+            # true. The EKF rewinds to it (smooth_lagged_data) - stamped with
+            # now(), one MCL update late, it corrected the wrong moment.
+            odom.header.stamp = stamp
             odom.header.frame_id = self.MAP_FRAME
             odom.child_frame_id = self.BASE_FRAME
             odom.pose.pose.position.x = bx
