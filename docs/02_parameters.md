@@ -25,7 +25,8 @@
 | tracking | 전부 (매 콜백마다 `get_parameter`) | – |
 | spline_node | 전부 | `rate_hz` |
 | state_machine | 최상위 대부분 + `static_avoidance_planner.lateral_width_m` 같은 점 표기 키 | `start_planner.*`, `rate` 변경 시 FTG/TTL 틱 수 불일치 |
-| controller_manager | L1, FTG 파라미터 | `wheelbase`, `steer_max`, `behavior_timeout_sec` |
+| controller_manager | L1, FTG 파라미터 | `wheelbase`, `wheelbase_front`, `wheelbase_rear`, `steer_max`, `behavior_timeout_sec` |
+| simple_mux | `limiter_enabled`, `limiter_max_accel`, `limiter_max_jerk`, `limiter_max_decel` | 나머지 |
 | sector_tuner | `SectorN.scaling`, `SectorN.t_clip_min`, `SectorN.only_FTG` | |
 
 예시:
@@ -103,6 +104,7 @@ ros2 param set /sector_tuner Sector1.scaling 0.8
 | `curvature_factor` | 0.145 | 곡률에 따른 L1 감소 |
 | `steer_max` | 0.2954 rad | 최종 조향 제한 |
 | `wheelbase` | 0.324 m | |
+| `wheelbase_front` / `wheelbase_rear` | 0.1786 / 0.1454 m | 앞/뒤 축에서 무게중심까지 거리. `calc_future_position()`만 씀. 합이 `wheelbase`와 1 mm 넘게 다르거나 줄이 없으면 경고 후 예전 비율(52/48)로 돌아감 |
 | `KP` / `KI` / `KD` | 0.8 / 0 / 0.05 | 헤딩 PID |
 | `AEB_thres` | 0.5 m | 로컬 경로에서 이만큼 벗어나면 **2.0 m/s로 감속**(정지 아님) |
 | `trailing_gap`, `trailing_vel_gain` | 2.5 m, 0.25 | 목표 간격 = gain·v + gap |
@@ -110,5 +112,15 @@ ros2 param set /sector_tuner Sector1.scaling 0.8
 | `blind_trailing_speed` | 1.5 m/s | 대상이 안 보일 때 하한 |
 | `ftg_max_speed` / `ftg_max_steer` | 1.5 m/s / 0.4 rad | FTG 모드 (0.4는 `steer_max`보다 큼) |
 | `behavior_timeout_sec` | 0.5 s | 상태머신 메시지가 끊기면 정지 |
+
+### simple_mux 명령 리미터 (`command_limiter.yaml`, 기본 꺼짐)
+| 파라미터 | 값 | 의미 |
+|---|---|---|
+| `limiter_enabled` | false | 꺼져 있으면 명령이 그대로 통과 |
+| `limiter_max_accel` | 0.0 m/s² | 속도 명령의 상승 한도. 0 = 제한 없음 |
+| `limiter_max_jerk` | 0.0 m/s³ | 상승률의 변화 한도. 0 = 제한 없음 |
+| `limiter_max_decel` | 0.0 m/s² | 일반 감속의 한도. 0 = 제한 없음 |
+
+자율주행 명령에만 적용됩니다. 정지 명령(0), estop, watchdog, 조이스틱은 늦추지 않습니다. 원본은 `/vesc/high_level/ackermann_cmd`, 적용 후는 `/vesc/ackermann_cmd`에서 비교합니다.
 
 ⚠️ `save_params: true`로 설정하면 `controller.yaml`을 `yaml.dump`로 덮어써 **주석이 전부 사라집니다**.

@@ -137,7 +137,7 @@ map ──(EKF)──► odom ──(vesc_to_odom)──► ego_racecar/base_lin
 - `controller_manager`(50 Hz): `/behavior_strategy.local_wpnts`를 따라가는 **L1 pure pursuit**. 상태가 `FTGONLY`이면 Follow-The-Gap으로 전환합니다.
 - 속도는 `local_wpnts.vx_mps`에서 옵니다 → 즉 `speed_scaling.yaml` → sector_tuner → state_machine → controller 순서로 전달됩니다.
 - `/behavior_strategy`가 `behavior_timeout_sec`(0.5 s)보다 오래되면 정지합니다(L1 경로에서만).
-- **simple_mux는 토글 방식**입니다(`simple_mux_node.py:313-355`). 버튼을 *누르는 순간* 모드가 바뀌고 떼도 유지됩니다.
+- **simple_mux는 토글 방식**입니다(`simple_mux_node.py:394-463`). 버튼을 *누르는 순간* 모드가 바뀌고 떼도 유지됩니다.
   - **RB** → 자율주행, **LB** → 수동, **B** → 정지(0 명령), 같은 버튼 다시 → 정지
   - 첫 버튼 입력 전에는 **아무것도 발행하지 않습니다**(0 명령이 아님).
   - 명령이 0.2 s 이상 오래되면 0으로 대체합니다.

@@ -30,6 +30,8 @@
 | 값 | 위치 |
 |---|---|
 | wheelbase 0.324 | `controller.yaml`, `vesc.yaml`, URDF `albomb_core.xacro` |
+| 무게중심 0.1786 / 0.1454 | `controller.yaml`, `racecar_f110.ini` |
+| 질량 3.95 kg | `racecar_f110.ini`, `state_machine_node.py`의 기본값 (시뮬레이터 모델은 별개) |
 | 조향 한계 0.2954 | `controller.yaml steer_max`, `TT`·`head_to_head`의 `joy_max_steer`, `joy_teleop.yaml` (vesc.yaml 서보 값에서 유도) |
 | 라이다 오프셋 0.277 | URDF, `ftg_laser_offset_x` (시뮬레이터 `sim.yaml`은 0.275) |
 | 웨이포인트 간격 0.1 m | state_machine 하드코딩(`state_machine_node.py:177`) ↔ 레이스라인 생성 간격 |
@@ -46,11 +48,25 @@
 | 5 | `detect.cpp` `dynParamCb` | `rate_detect`, `on_track_mode` 변경 요청에 성공으로 응답하지만 실제로는 무시합니다 |
 | 6 | `state_machine_params.py` | `rate`를 실시간으로 바꾸면 `node.rate_hz`가 갱신되지 않아, FTG 타이머와 OVERTAKE TTL의 틱 수가 이전 rate 기준으로 남습니다 |
 | 7 | `state_machine` | `use_force_trailing`이 초기화(반전 적용)와 콜백(그대로 적용)에서 다르게 처리됩니다 |
-| 8 | `controller_manager.py:376-396` | `save_params`가 `controller.yaml`의 주석을 모두 지웁니다 |
-| 9 | `simple_mux_node.py:202-213` | `_clip()`이 호출되지 않아, 런치에서 넘기는 서보 파라미터가 효과가 없습니다 |
+| 8 | `controller_manager.py:385-405` | `save_params`가 `controller.yaml`의 주석을 모두 지웁니다 |
+| 9 | `simple_mux_node.py:279-290` | `_clip()`이 호출되지 않아, 런치에서 넘기는 서보 파라미터가 효과가 없습니다 |
 | 10 | `ekf_pf.yaml` | 자이로가 `/vesc/odom`과 `imu0` 두 경로로 중복 융합될 가능성이 있습니다(추정) |
 | 11 | `sector_tuner.py:274-276` | 시작 직후 한 틱 동안 속도가 두 번 스케일될 수 있습니다. 또 시작 시 `scaling`은 `global_limit`로 clip되지 않습니다 |
 | 12 | `auto_relocalizer` | 재초기화 위치를 레이스라인 위(d=0)로 잡기 때문에, 옆으로 벗어나 있던 차는 그만큼 오차를 안고 재초기화됩니다 |
+| 13 | `controller_manager.py` | START 상태는 `/planner/start_wpnts`가 있어야 들어가는데 이 토픽을 발행하는 노드가 없습니다. 그래서 `start_speed: 10.0`은 지금 쓰이지 않습니다. 발행 노드를 추가하면 출발 즉시 10 m/s를 명령하게 되므로 먼저 낮춰야 합니다 |
+| 14 | `albomb_sensors.xacro` imu_joint | 2026-12-30 bag 3개에서 IMU 수평축이 URDF(yaw −90°)와 180° 반대로 보입니다. yaw rate는 영향이 없습니다. 차에서 확인 전이라 바꾸지 않았습니다 |
+| 15 | `veh_dyn_info/*.csv` | 제동 12 m/s²로 계획하지만 같은 bag에서 잰 제동은 약 2~3 m/s²입니다. `tools/vehicle_dynamics` 참고 |
+
+### 2.1 particle filter 분석 (코드는 바꾸지 않음)
+
+| 항목 | 확인한 내용 | 판단 |
+|---|---|---|
+| yaw 평균 | 각도를 일반 가중평균합니다. 입자 각도를 ±π로 접지 않아 평소 주행과 `/initialpose`에서는 맞습니다. `/clicked_point` 전역 초기화는 0~2π에 뿌리므로 0.05와 6.25 rad처럼 같은 방향이 섞여 평균이 반대쪽을 가리킬 수 있습니다 | 고치기 전까지 전역 초기화를 쓰지 않기. 수정은 sin/cos 평균 |
+| yaw 공분산 | 6x6의 올바른 자리에 들어갑니다. 기록값 중앙값 3~4°. 위의 섞임이 생기면 같이 커집니다 | 평균과 함께 수정 |
+| 리샘플링 시점 | 매 스캔 무조건 합니다. ESS를 보지 않아 정지 중에도 입자 다양성이 줄고, 이를 motion 노이즈가 메웁니다 | 노이즈를 더 줄이려면 ESS 기준이 먼저 |
+| 리샘플링 방식 | `np.random.choice`(다항). 5 cm 구름, 2000개에서 평균이 약 1 mm 흔들립니다 | systematic으로 바꿔도 이득이 작음 |
+| motion 노이즈 | 속도와 무관하게 스캔마다 고정 | 정지 중에는 과하고 고속에서는 부족할 수 있음. 적응형은 bag 재생으로 비교한 뒤 |
+| AMCL 전환 | GPU/RangeLibc 경로와 EKF 연동을 다시 맞춰야 합니다 | 근거가 없어 유지 |
 
 ## 3. 실제 코드와 다른 주석·문서
 
