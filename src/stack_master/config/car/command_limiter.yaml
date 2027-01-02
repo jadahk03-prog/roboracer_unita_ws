@@ -1,0 +1,30 @@
+# Acceleration and jerk limit on the autonomous speed command, in simple_mux.
+#
+# For the pitching under hard acceleration: the nose lifts and the lidar looks
+# over the track walls. Raising the speed command gradually keeps the nose down.
+#
+# OFF, and with no values filled in. There is no measured limit for this car
+# yet - tools/vehicle_dynamics estimates one from a bag. 0.0 means "no limit",
+# so enabling this without setting a value changes nothing (the mux warns).
+#
+# What it never touches: the joystick (LB), and any stop - B, a stale command,
+# the controller's watchdog, the trailing emergency gap, the estop. Those are
+# passed on in the same tick whatever is set here. Slowing down is not delayed
+# either unless limiter_max_decel is set.
+#
+# Live:  ros2 param set /simple_mux limiter_max_accel <m/s2>
+#        ros2 param set /simple_mux limiter_enabled true
+# Before/after: /vesc/high_level/ackermann_cmd is what the controller asked for,
+# /vesc/ackermann_cmd is what was sent. They carry the same header stamp.
+
+simple_mux:
+  ros__parameters:
+    limiter_enabled: false
+    # [m/s2] How fast the speed command may rise.
+    limiter_max_accel: 0.0
+    # [m/s3] How fast that acceleration may build up. Low values also delay the
+    # launch: speed after t seconds is at most 0.5 * jerk * t^2.
+    limiter_max_jerk: 0.0
+    # [m/s2] How fast the command may fall while still driving. Leave at 0: below
+    # the deceleration the raceline plans with, the car reaches corners too fast.
+    limiter_max_decel: 0.0

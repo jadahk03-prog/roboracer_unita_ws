@@ -299,6 +299,8 @@
   </group>
 
   <node pkg="stack_master" exec="simple_mux_node.py" name="simple_mux" output="screen">
+    <!-- Acceleration/jerk limit on the autonomous command. Off in the file. -->
+    <param from="$(var config_dir)/command_limiter.yaml"/>
     <param name="in_topic" value="/vesc/high_level/ackermann_cmd"/>
     <param name="out_topic" value="/vesc/ackermann_cmd"/>
     <param name="joy_max_speed" value="$(var joy_max_speed)"/>

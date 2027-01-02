@@ -5,12 +5,23 @@ from copy import deepcopy
 import rclpy
 from ackermann_msgs.msg import AckermannDriveStamped
 from nav_msgs.msg import Odometry
+from rcl_interfaces.msg import SetParametersResult
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
 from sensor_msgs.msg import Joy, LaserScan
 from std_msgs.msg import Bool
 
+from controller.command_limiter import CommandLimiter
 from controller.estop import EStop
+
+# Parameter -> CommandLimiter attribute. All live:
+#   ros2 param set /simple_mux limiter_enabled true
+LIMITER_PARAMS = {
+    'limiter_enabled': 'enabled',
+    'limiter_max_accel': 'max_accel',
+    'limiter_max_jerk': 'max_jerk',
+    'limiter_max_decel': 'max_decel',
+}
 
 
 class SimpleMuxNode(Node):
@@ -57,6 +68,13 @@ class SimpleMuxNode(Node):
         # True: keyboard Joy input
         self.declare_parameter('use_keyboard', False)
 
+        # Acceleration / jerk limit on the autonomous command. Off by default;
+        # see config/car/command_limiter.yaml.
+        self.declare_parameter('limiter_enabled', False)
+        self.declare_parameter('limiter_max_accel', 0.0)
+        self.declare_parameter('limiter_max_jerk', 0.0)
+        self.declare_parameter('limiter_max_decel', 0.0)
+
         p = lambda name: self.get_parameter(name).value
 
         out_topic = p('out_topic')
@@ -99,6 +117,12 @@ class SimpleMuxNode(Node):
         self.autodrive = None
         self.scan = None
         self.odom = None
+
+        self.limiter = CommandLimiter(
+            **{attr: p(name) for name, attr in LIMITER_PARAMS.items()}
+        )
+        self._warn_if_limiter_has_no_limits()
+        self.add_on_set_parameters_callback(self._limiter_params_cb)
 
         self.use_keyboard = p('use_keyboard')
 
@@ -145,12 +169,14 @@ class SimpleMuxNode(Node):
                 self._scan_cb,
                 qos_profile_sensor_data
             )
-            self.create_subscription(
-                Odometry,
-                odom_topic,
-                self._odom_cb,
-                10
-            )
+
+        # The estop and the limiter both need the measured speed.
+        self.create_subscription(
+            Odometry,
+            odom_topic,
+            self._odom_cb,
+            10
+        )
 
         self.drive_pub = self.create_publisher(
             AckermannDriveStamped,
@@ -168,6 +194,57 @@ class SimpleMuxNode(Node):
 
     def _odom_cb(self, msg):
         self.odom = msg
+
+    def _limiter_params_cb(self, params):
+        for param in params:
+            if (
+                param.name in LIMITER_PARAMS
+                and param.name != 'limiter_enabled'
+                and not 0.0 <= param.value < float('inf')
+            ):
+                return SetParametersResult(
+                    successful=False,
+                    reason=f'{param.name} must be finite and >= 0'
+                )
+
+        for param in params:
+            if param.name in LIMITER_PARAMS:
+                setattr(
+                    self.limiter,
+                    LIMITER_PARAMS[param.name],
+                    param.value
+                )
+                self.limiter.reset()
+
+        self._warn_if_limiter_has_no_limits()
+        return SetParametersResult(successful=True)
+
+    def _warn_if_limiter_has_no_limits(self):
+        if (
+            self.limiter.enabled
+            and self.limiter.max_accel <= 0.0
+            and self.limiter.max_jerk <= 0.0
+        ):
+            self.get_logger().warn(
+                'limiter_enabled but limiter_max_accel and limiter_max_jerk '
+                'are both 0: acceleration is NOT limited'
+            )
+
+    def _limit_autodrive(self, msg):
+        """Ramp the autonomous speed command in place. Never delays a stop."""
+        if not self.limiter.enabled:
+            return
+
+        measured = (
+            self.odom.twist.twist.linear.x
+            if self._is_fresh(self.odom)
+            else None
+        )
+        msg.drive.speed = float(self.limiter.update(
+            msg.drive.speed,
+            self.get_clock().now().nanoseconds * 1e-9,
+            measured
+        ))
 
     def _drive_cb(self, msg):
         self.autodrive = msg
@@ -222,6 +299,8 @@ class SimpleMuxNode(Node):
         return stop
 
     def _publish_stop(self):
+        # The next autonomous command ramps from the speed the car really has.
+        self.limiter.reset()
         stop = self._make_stop_command()
 
         if self.use_estop:
@@ -260,6 +339,7 @@ class SimpleMuxNode(Node):
             self._publish_stop()
             self.human_drive = None
 
+        self.limiter.reset()
         self.current_host = new_mode
         self.get_logger().info(
             f'Drive mode changed: {old_mode} -> {new_mode}'
@@ -275,6 +355,7 @@ class SimpleMuxNode(Node):
             and self._is_fresh(self.autodrive)
         ):
             out = deepcopy(self.autodrive)
+            self._limit_autodrive(out)
 
         elif (
             self.current_host == 'humandrive'
@@ -284,14 +365,19 @@ class SimpleMuxNode(Node):
 
         else:
             # idle, stale joystick command, or stale autonomous command
+            self.limiter.reset()
             out = self._make_stop_command()
 
+        # After the limiter, so nothing can soften an estop.
         if self.use_estop:
+            wanted = out.drive.speed
             out = self.estop.should_stop(
                 self.scan,
                 self.odom,
                 out
             )
+            if out.drive.speed != wanted:
+                self.limiter.reset()
 
         self.drive_pub.publish(out)
 
