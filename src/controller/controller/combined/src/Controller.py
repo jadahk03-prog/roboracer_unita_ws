@@ -70,6 +70,8 @@ class Controller:
                 predict_pub=None,
                 logger_info=logging.info,
                 logger_warn=logging.warning,
+                wheelbase_front=None,
+                wheelbase_rear=None,
             ):
 
         # Parameters from manager
@@ -144,6 +146,8 @@ class Controller:
         self.start_curvature_factor = start_curvature_factor
 
         self.wheelbase = wheelbase
+        self.wheelbase_front, self.wheelbase_rear = self.resolve_axle_split(
+            wheelbase, wheelbase_front, wheelbase_rear, self.logger_warn)
         self.steer_max = steer_max
 
         self.start_mode = False
@@ -627,6 +631,29 @@ class Controller:
 
         return correction
 
+    # Front-axle share of the wheelbase used before the CoG was measured.
+    LEGACY_FRONT_SHARE = 0.52
+
+    @classmethod
+    def resolve_axle_split(cls, wheelbase, front, rear, warn=None):
+        """(front axle -> CoG, CoG -> rear axle) in metres.
+
+        Falls back to the old 52/48 split when either value is not given, or
+        when they do not add up to the wheelbase: the yaw term divides by the
+        sum, so a mismatch would quietly steer on a different car.
+        """
+        legacy = (cls.LEGACY_FRONT_SHARE * wheelbase,
+                  (1.0 - cls.LEGACY_FRONT_SHARE) * wheelbase)
+        if front is None or rear is None:
+            return legacy
+        front, rear = float(front), float(rear)
+        if front <= 0.0 or rear <= 0.0 or abs(front + rear - wheelbase) > 1e-3:
+            if warn is not None:
+                warn(f"[Controller] wheelbase_front {front} + wheelbase_rear {rear} "
+                     f"!= wheelbase {wheelbase}; using the 52/48 split")
+            return legacy
+        return front, rear
+
     def calc_future_position(self, T):
         """
         Predicts the future vehicle state (position and heading) T seconds ahead
@@ -640,7 +667,18 @@ class Controller:
             self.speed_now       : Current vehicle speed (v)
             self.current_steer_command : Current steering input (delta)
             self.yaw_rate        : Current yaw rate from the IMU (rad/s)
-            self.wheelbase       : Vehicle wheelbase (distance between front and rear axles)
+            self.wheelbase_front : Front axle to CoG
+            self.wheelbase_rear  : CoG to rear axle
+
+        REFERENCE POINT. beta is the slip angle at the CoG, but position_in_map
+        is base_link, which the URDF puts on the REAR AXLE. There the velocity
+        points along the heading and beta would be zero. What this does in
+        practice is stand in for the turning the straight-line step leaves out:
+        it adds v*T*(L_r/L)*tan(delta) sideways where the rear axle really moves
+        (v*T)^2/(2L)*tan(delta), equal at v = 2*L_r/T - 5.8 m/s at T = 0.05.
+        Below that speed the point lands slightly too far into the turn.
+        future_psi is only drawn, never steered on; its rate divides by L where
+        the CoG model has L_r, so it turns too slowly by about L_r/L.
         """
 
         x_current = self.position_in_map[0, 0]
@@ -652,11 +690,9 @@ class Controller:
         v = self.speed_now
         delta = self.current_steer_command  # Steering input
 
-        # Vehicle geometry parameters.
-        # Here, L_f and L_r are assumed to be 52% and 48% of the total wheelbase respectively.
-        L_total = self.wheelbase
-        L_f = 0.52 * L_total
-        L_r = 0.48 * L_total
+        # Vehicle geometry parameters, from controller.yaml.
+        L_f = self.wheelbase_front
+        L_r = self.wheelbase_rear
 
         # 1. Compute geometric slip angle (basic model)
         beta_model = np.arctan((L_r / (L_f + L_r)) * np.tan(delta))

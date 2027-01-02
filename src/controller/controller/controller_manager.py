@@ -107,6 +107,13 @@ class ControllerManager(Node):
 
         self.use_sim = self._get_param('sim', False)
         self.wheelbase = self._get_param('wheelbase', 0.321)
+        # CoG position along the wheelbase. A yaml without these two keeps the
+        # 52/48 split the controller used to hardcode.
+        front_share = Controller.LEGACY_FRONT_SHARE
+        self.wheelbase_front = self._get_param(
+            'wheelbase_front', front_share * self.wheelbase)
+        self.wheelbase_rear = self._get_param(
+            'wheelbase_rear', (1.0 - front_share) * self.wheelbase)
         self.steer_max = self._get_param('steer_max', 0.2954)
         self.measuring = self._get_param('measure', False)
         self.behavior_timeout_sec = float(
@@ -278,6 +285,8 @@ class ControllerManager(Node):
             predict_pub=self.predict_pub,
             logger_info=self.get_logger().info,
             logger_warn=self.get_logger().warning,
+            wheelbase_front=self.wheelbase_front,
+            wheelbase_rear=self.wheelbase_rear,
         )
         self.controller.speed_now = self.speed_now
         self.controller.yaw_rate = self.yaw_rate

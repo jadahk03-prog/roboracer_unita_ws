@@ -671,7 +671,7 @@ class StateMachine(Node):
             )
             self.pars["veh_params"] = {
                 "v_max": 7.0, "length": 0.535, "width": 0.3,
-                "mass": 3.5, "dragcoeff": 0.0136, "g": 9.81,
+                "mass": 3.95, "dragcoeff": 0.0136, "g": 9.81,
             }
             self.pars["vel_calc_opts"] = {"dyn_model_exp": 1.0, "vel_profile_conv_filt_window": None}
             self.ggv = None

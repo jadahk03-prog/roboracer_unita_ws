@@ -6,6 +6,13 @@ controller_manager:
     # The controller's built-in default is 0.321; ours is 0.324. All three places
     # move together or none do.
     wheelbase: 0.324
+    # [m] Front axle to CoG, CoG to rear axle. Must add up to wheelbase, or the
+    # controller warns and uses the old 52/48 split. From a hanging-scale
+    # weighing (front 44.87 %, rear 55.13 %), so approximate. Only
+    # calc_future_position reads them.
+    # To go back: 0.16848 / 0.15552, or delete both lines.
+    wheelbase_front: 0.1786
+    wheelbase_rear: 0.1454
     # [rad] What the steering can actually reach. Derived from the measured
     # servo limits in vesc.yaml: (0.445 - 0.12) / 1.1. The code default is 0.53,
     # for a different car; commanding past our limit is not dangerous, vesc_driver clips
