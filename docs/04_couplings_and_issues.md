@@ -55,7 +55,7 @@
 | 12 | `auto_relocalizer` | 재초기화 위치를 레이스라인 위(d=0)로 잡기 때문에, 옆으로 벗어나 있던 차는 그만큼 오차를 안고 재초기화됩니다 |
 | 13 | `controller_manager.py` | START 상태는 `/planner/start_wpnts`가 있어야 들어가는데 이 토픽을 발행하는 노드가 없습니다. 그래서 `start_speed: 10.0`은 지금 쓰이지 않습니다. 발행 노드를 추가하면 출발 즉시 10 m/s를 명령하게 되므로 먼저 낮춰야 합니다 |
 | 14 | `albomb_sensors.xacro` imu_joint | 2026-12-30 bag 3개에서 IMU 수평축이 URDF(yaw −90°)와 180° 반대로 보입니다. yaw rate는 영향이 없습니다. 차에서 확인 전이라 바꾸지 않았습니다 |
-| 15 | `veh_dyn_info/*.csv` | 제동 12 m/s²로 계획하지만 같은 bag에서 잰 제동은 약 2~3 m/s²입니다. `tools/vehicle_dynamics` 참고 |
+| 15 | `veh_dyn_info/*.csv` | 2027-01-02에 실측값으로 교체했습니다. 코너 값은 2.5~3.25 m/s의 왼쪽 위주 측정입니다. map03의 레이스라인은 예전 CSV(12 m/s²)로 만든 것이고, `map03_dyn`이 새 CSV로 만든 것입니다 |
 
 ### 2.1 particle filter 분석 (코드는 바꾸지 않음)
 

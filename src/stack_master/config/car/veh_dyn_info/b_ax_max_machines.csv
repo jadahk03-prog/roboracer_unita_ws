@@ -1,117 +1,104 @@
 # v_mps,ax_max_machines_mps2
 #
-# BRAKING limit for the velocity planner. It caps how steeply the state
-# machine's update_velocity is allowed to bring the speed down on an
-# avoidance path, which is exactly the deceleration the car was failing
-# to make before hitting the obstacle it was avoiding.
-#
-# Was a flat 5.0 - a stub written to stop the state machine dying in its
-# constructor when the file was missing, and never revisited. Against
-# ax_max_machines.csv allowing 9.1 for ACCELERATION that is backwards:
-# the same motor at the same current limit, and vesc's Motor Current Max
-# Brake is set to -60 A, matching the drive side. ggv.csv allows 12.
-#
-# 9.0 -> 12.0, the ggv's limit, because the car still would not stop
-# decisively enough. This is now the highest number in the chain: the
-# velocity planner will ask for everything ggv.csv permits, and what
-# actually happens is bounded by tyre grip and by vesc's Motor Current
-# Max Brake (-60 A), neither of which this file can exceed.
-#
-# If it locks the wheels or the car will not steer while braking, this
-# is where to come back to - and ggv.csv's ay_max is the same 12, so
-# the planner believes it can brake and corner at once.
-0.00,12.0
-0.25,12.0
-0.50,12.0
-0.75,12.0
-1.00,12.0
-1.25,12.0
-1.50,12.0
-1.75,12.0
-2.00,12.0
-2.25,12.0
-2.50,12.0
-2.75,12.0
-3.00,12.0
-3.25,12.0
-3.50,12.0
-3.75,12.0
-4.00,12.0
-4.25,12.0
-4.50,12.0
-4.75,12.0
-5.00,12.0
-5.25,12.0
-5.50,12.0
-5.75,12.0
-6.00,12.0
-6.25,12.0
-6.50,12.0
-6.75,12.0
-7.00,12.0
-7.25,12.0
-7.50,12.0
-7.75,12.0
-8.00,12.0
-8.25,12.0
-8.50,12.0
-8.75,12.0
-9.00,12.0
-9.25,12.0
-9.50,12.0
-9.75,12.0
-10.00,12.0
-10.25,12.0
-10.50,12.0
-10.75,12.0
-11.00,12.0
-11.25,12.0
-11.50,12.0
-11.75,12.0
-12.00,12.0
-12.25,12.0
-12.50,12.0
-12.75,12.0
-13.00,12.0
-13.25,12.0
-13.50,12.0
-13.75,12.0
-14.00,12.0
-14.25,12.0
-14.50,12.0
-14.75,12.0
-15.00,12.0
-15.25,12.0
-15.50,12.0
-15.75,12.0
-16.00,12.0
-16.25,12.0
-16.50,12.0
-16.75,12.0
-17.00,12.0
-17.25,12.0
-17.50,12.0
-17.75,12.0
-18.00,12.0
-19.0,12.0
-20.0,12.0
-21.0,12.0
-22.0,12.0
-23.0,12.0
-24.0,12.0
-25.0,12.0
-26.0,12.0
-27.0,12.0
-28.0,12.0
-29.0,12.0
-30.0,12.0
-31.0,12.0
-32.0,12.0
-33.0,12.0
-34.0,12.0
-35.0,12.0
-36.0,12.0
-37.0,12.0
-38.0,12.0
-39.0,12.0
-40.0,12.0
+# CANDIDATE from tools/vehicle_dynamics, completed with the csv in use.
+# bags: drive_20261230_213353, drive_20261230_222223, pf_jitter_20261230_211410, accel_brake_20270102_173353, accel_brake_20270102_174544
+# positive deceleration, drag taken off: |a| - dragcoeff / mass * v^2
+# valid for the brake settings in vesc.yaml at the time
+# --- NOT MEASURED: existing csv, capped at the first measured row
+0.00,1.648
+0.25,1.648
+# --- measured
+0.50,1.648
+0.75,2.080
+1.00,2.539
+1.25,2.806
+1.50,2.957
+1.75,3.003
+2.00,2.944
+2.25,2.923
+2.50,2.944
+2.75,3.141
+3.00,3.241
+3.25,3.471
+3.50,3.544
+3.75,3.779
+4.00,3.950
+4.25,3.775
+# --- NOT MEASURED: existing csv, capped at the last measured row
+4.50,3.775
+4.75,3.775
+5.00,3.775
+5.25,3.775
+5.50,3.775
+5.75,3.775
+6.00,3.775
+6.25,3.775
+6.50,3.775
+6.75,3.775
+7.00,3.775
+7.25,3.775
+7.50,3.775
+7.75,3.775
+8.00,3.775
+8.25,3.775
+8.50,3.775
+8.75,3.775
+9.00,3.775
+9.25,3.775
+9.50,3.775
+9.75,3.775
+10.00,3.775
+10.25,3.775
+10.50,3.775
+10.75,3.775
+11.00,3.775
+11.25,3.775
+11.50,3.775
+11.75,3.775
+12.00,3.775
+12.25,3.775
+12.50,3.775
+12.75,3.775
+13.00,3.775
+13.25,3.775
+13.50,3.775
+13.75,3.775
+14.00,3.775
+14.25,3.775
+14.50,3.775
+14.75,3.775
+15.00,3.775
+15.25,3.775
+15.50,3.775
+15.75,3.775
+16.00,3.775
+16.25,3.775
+16.50,3.775
+16.75,3.775
+17.00,3.775
+17.25,3.775
+17.50,3.775
+17.75,3.775
+18.00,3.775
+19.00,3.775
+20.00,3.775
+21.00,3.775
+22.00,3.775
+23.00,3.775
+24.00,3.775
+25.00,3.775
+26.00,3.775
+27.00,3.775
+28.00,3.775
+29.00,3.775
+30.00,3.775
+31.00,3.775
+32.00,3.775
+33.00,3.775
+34.00,3.775
+35.00,3.775
+36.00,3.775
+37.00,3.775
+38.00,3.775
+39.00,3.775
+40.00,3.775
