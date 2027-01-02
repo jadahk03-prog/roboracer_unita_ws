@@ -31,6 +31,10 @@ class StateMachineParams:
         "emergency_break_horizon",
         "ftg_speed_mps",
         "ftg_timer_sec",
+        "trailing_enabled",
+        "ftg_enter_gap_m",
+        "ftg_brake_mps2",
+        "ftg_exit_margin_m",
         "gb_ego_width_m",
         "gb_horizon_m",
         "interest_horizon_m",
@@ -285,6 +289,22 @@ class StateMachineParams:
             ),
         )
         self.ftg_timer_sec: float = node.get_parameter("ftg_timer_sec").value
+
+        # False in time trials: nothing on the track moves, so following a box
+        # only ends in stopping behind it. See ObstacleTransition.
+        self._declare("trailing_enabled", True)
+        self.trailing_enabled: bool = node.get_parameter("trailing_enabled").value
+        # Without trailing, FTG takes over once the obstacle blocking the
+        # raceline is closer than
+        #   ftg_enter_gap_m + (v^2 - FTG_SPEED^2) / (2 * ftg_brake_mps2)
+        # i.e. there is still room to brake to FTG speed before it.
+        self._declare("ftg_enter_gap_m", 1.2)
+        self.ftg_enter_gap_m: float = node.get_parameter("ftg_enter_gap_m").value
+        self._declare("ftg_brake_mps2", 2.5)
+        self.ftg_brake_mps2: float = node.get_parameter("ftg_brake_mps2").value
+        # How much further than that before FTG hands back to the raceline.
+        self._declare("ftg_exit_margin_m", 0.8)
+        self.ftg_exit_margin_m: float = node.get_parameter("ftg_exit_margin_m").value
 
         self._declare("ftg_active", False)
         self.ftg_active: bool = node.get_parameter("ftg_active").value

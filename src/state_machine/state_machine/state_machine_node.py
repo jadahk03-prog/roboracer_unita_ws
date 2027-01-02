@@ -140,6 +140,10 @@ class StateMachine(Node):
     This state machine subscribes to topics and calculates flags/conditions.
     State transitions and state behaviors are described in `transitions.py` and `states.py`
     """
+    # ftg_max_speed in controller.yaml, which this node does not load.
+    FTG_SPEED_MPS = 1.5
+    # Class-level default so head-to-head keeps TRAILING unless told otherwise.
+    trailing_enabled = True
 
     def __init__(self) -> None:
         super().__init__(
@@ -308,6 +312,10 @@ class StateMachine(Node):
         self.ftg_speed_mps = self.params.ftg_speed_mps
         self.ftg_timer_sec = self.params.ftg_timer_sec
         self.ftg_disabled = not self.params.ftg_active
+        self.trailing_enabled = self.params.trailing_enabled
+        self.ftg_enter_gap_m = self.params.ftg_enter_gap_m
+        self.ftg_brake_mps2 = self.params.ftg_brake_mps2
+        self.ftg_exit_margin_m = self.params.ftg_exit_margin_m
 
         # Force GBTRACK state
         self.force_raceline_state = self.params.force_RACELINE
@@ -1015,6 +1023,28 @@ class StateMachine(Node):
                 f"path ends {gap:.2f} m ahead "
                 f"(need > {wpnts_data.on_spline_front_horizon_thres_m})")
         return True
+
+    def _trailing_allowed(self) -> bool:
+        """Whether a blocked raceline is answered by TRAILING.
+
+        Also true when FTG is switched off: with neither, nothing would slow
+        the car down for the obstacle.
+        """
+        return self.trailing_enabled or self.ftg_disabled
+
+    def _raceline_block_is_near(self, margin_m=0.0) -> bool:
+        """Is the obstacle blocking the raceline within FTG hand-over range?
+
+        The range grows with speed so the car can still brake to FTG speed
+        before it. Runs the raceline check itself: the transitions
+        short-circuit it when the car is off the line.
+        """
+        if self._check_free_frenet(self.cur_gb_wpnts):
+            return False
+        v = max(float(self.cur_vs), 0.0)
+        braking = max(0.0, v * v - self.FTG_SPEED_MPS ** 2) / (
+            2.0 * max(self.ftg_brake_mps2, 0.1))
+        return self.cur_gb_wpnts.closest_gap < self.ftg_enter_gap_m + braking + margin_m
 
     def _check_ftg(self) -> bool:
         threshold = self.ftg_timer_sec * self.rate_hz

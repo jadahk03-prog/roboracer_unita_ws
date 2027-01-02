@@ -165,6 +165,10 @@
   <!-- ===== the racing brain ===== -->
   <node pkg="state_machine" exec="state_machine" name="state_machine" output="screen">
     <param from="$(var config_dir)/state_machine_params.yaml"/>
+    <!-- Nothing on the track moves here, so nothing is trailed: raceline or
+         avoidance path, and FTG when close with neither. Set here and not in
+         the yaml because head_to_head loads that file too. -->
+    <param name="trailing_enabled" value="false"/>
     <!-- Where to read racecar_f110.ini, veh_dyn_info/ and the sector yamls.
          Passed in because the node must not depend on stack_master: this
          launch belongs to stack_master, and the dependency would be a cycle. -->
@@ -201,6 +205,12 @@
     </node>
     <node pkg="perception" exec="tracking_node" name="tracking" output="screen">
       <param from="$(var config_dir)/perception.yaml"/>
+      <!-- Every obstacle is static in time trials. Here, not in the yaml:
+           head_to_head loads that file too. -->
+      <param name="assume_static" value="true"/>
+      <!-- A box is placed better the closer it is: let the late, close
+           measurements win over the early ones. -->
+      <param name="near_weighting" value="true"/>
       <param name="use_sim_time" value="$(var use_sim_time)"/>
     </node>
 

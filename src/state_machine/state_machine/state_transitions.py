@@ -111,6 +111,10 @@ def FTGOnlyTransition(state_machine: "StateMachine") -> Tuple[StateType, StateTy
 
         if state_machine._check_overtaking_mode() or state_machine._check_static_overtaking_mode():
             return StateType.OVERTAKE, StateType.OVERTAKE
+        elif not state_machine._trailing_allowed() and not state_machine._raceline_block_is_near(
+                state_machine.ftg_exit_margin_m):
+            # Past it: do not crawl at FTG speed towards one that is still far.
+            return StateType.RACELINE, StateType.RACELINE
         else:
             return StateType.FTGONLY, StateType.FTGONLY
 
@@ -159,6 +163,13 @@ def ObstacleTransition(state_machine: "StateMachine", close_to_raceline) -> Tupl
 
     if can_overtake:
         return StateType.OVERTAKE, StateType.OVERTAKE
+    elif not state_machine._trailing_allowed():
+        # Time trials: every obstacle is static, so there is nothing to trail.
+        # Keep driving while the planner still has distance to find a path,
+        # and go around with FTG once it does not.
+        if state_machine._raceline_block_is_near():
+            return StateType.FTGONLY, StateType.FTGONLY
+        return StateType.RACELINE, StateType.RACELINE
     else:
         if close_to_raceline:
             return StateType.TRAILING, StateType.RACELINE

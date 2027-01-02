@@ -231,3 +231,39 @@ def test_the_probe_never_reaches_past_the_beam():
     grid = Grid(lambda x, y: seen.append(math.hypot(x, y)) or True)
     steer(ftg(), near_wall, grid=grid)
     assert seen and max(seen) <= 0.5 + 1e-9
+
+
+# ------------------------------------------------- the car has a width
+def test_an_obstacle_beside_the_centre_beam_is_steered_around():
+    """Measured on the car: 1.4 m/s straight into a box, steering 0.00.
+
+    The box stood just right of straight ahead, so the centre beam ran past it
+    and read clear while half the car was lined up with it.
+    """
+    def ranges(a):
+        # A flat face 0.9 m ahead, from 0.05 to 0.30 m right of the centre.
+        if a < 0.0 and 0.05 <= 0.9 * math.tan(-a) <= 0.30:
+            return 0.9 / math.cos(a)
+        return 5.0
+
+    angle = steer(ftg(), scan(ranges), Grid(lambda x, y: True))
+    assert angle > 0.0
+    # Far enough for the near edge to pass outside half the required width.
+    assert 0.9 * math.sin(angle) + 0.05 * math.cos(angle) >= 0.34 / 2 - 0.02
+
+
+def test_an_obstacle_the_car_already_clears_does_not_turn_it():
+    def ranges(a):
+        if a < 0.0 and 0.25 <= 0.9 * math.tan(-a) <= 0.50:
+            return 0.9 / math.cos(a)
+        return 5.0
+
+    assert abs(steer(ftg(), scan(ranges), Grid(lambda x, y: True))) \
+        < math.radians(3)
+
+
+def test_when_every_heading_clips_it_stays_on_the_map():
+    """Brushing is allowed, leaving the course is not."""
+    slot = scan(lambda a: min(5.0, 0.12 / max(1e-6, abs(math.sin(a)))))
+    forward_only = Grid(lambda x, y: x > 0.0 and abs(y) < 0.3)
+    assert abs(steer(ftg(), slot, forward_only)) < math.radians(15)

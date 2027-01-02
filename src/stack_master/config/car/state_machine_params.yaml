@@ -91,7 +91,15 @@ state_machine:
     overtaking_ttl_sec: 1.0
     overtake_min_closing_mps: 2.5
     ftg_speed_mps: 0.5
-    ftg_timer_sec: 3.0
+    ftg_timer_sec: 1.5
     ftg_active: true
+    # Time trials only (trailing_enabled is false there, see the launch file).
+    # FTG takes over when the obstacle blocking the raceline is closer than
+    # ftg_enter_gap_m plus the distance to brake to FTG speed at
+    # ftg_brake_mps2, and hands back ftg_exit_margin_m beyond that.
+    # Lower ftg_enter_gap_m = FTG later, more time for the planner.
+    ftg_enter_gap_m: 1.2
+    ftg_brake_mps2: 2.5
+    ftg_exit_margin_m: 0.8
     force_RACELINE: false
     use_force_trailing: false

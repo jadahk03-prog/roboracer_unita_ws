@@ -88,6 +88,9 @@ class FTG:
     # quarters is where FTG is asked to work at all, so the bubble is capped
     # rather than left to eat the answer.
     BUBBLE_MAX_FRAC = 0.25            # ftg_bubble_max_frac
+    # [m] Returns less far ahead of the laser than this are beside the car, not
+    # in its way. Counting them would refuse every heading along a near wall.
+    ALONGSIDE_M = 0.10
 
     def __init__(self, node=None, mapping=False, debug=False,
                  safety_radius=None, max_lidar_dist=None, max_speed=1.5,
@@ -232,7 +235,27 @@ class FTG:
         gl, gr = runs[k]
         return (gl + gr) // 2, reason
 
-    def _choose_heading_on_map(self, proc, base_angle, pose, grid):
+    def _swept_clearance(self, forward, lateral):
+        """(room ahead, nearest miss) for a car-wide strip along one heading.
+
+        One beam says whether a POINT gets through. An obstacle just off that
+        beam is invisible to it and still in the way of the car, so the strip
+        is MIN_GAP_M wide - the same width a gap has to have.
+
+        Room is inf when the strip is empty. Nearest miss is the smallest
+        sideways distance to anything in it closer than MIN_LIDAR_CLEARANCE_M,
+        inf when there is nothing: how badly that heading would clip.
+        """
+        lateral = np.abs(lateral)
+        hit = (forward > self.ALONGSIDE_M) & (lateral < self.MIN_GAP_M / 2.0)
+        if not hit.any():
+            return math.inf, math.inf
+        close = hit & (forward < self.MIN_LIDAR_CLEARANCE_M)
+        miss = float(lateral[close].min()) if close.any() else math.inf
+        return float(forward[hit].min()), miss
+
+    def _choose_heading_on_map(self, proc, base_angle, pose, grid,
+                               ranges=None):
         """Index into `proc` of the best heading that stays on the map.
 
         Every candidate is scored, not just the middles of gaps. A gap is a
@@ -252,6 +275,13 @@ class FTG:
                        constraint - it is the only one the car cannot buy its
                        way out of by driving carefully.
           the score    among what survives, more room and straighter ahead.
+                       Room is what the whole car has, not the one beam: see
+                       _swept_clearance. A heading on the map that would clip
+                       something is only taken when every one would, and then
+                       the one that clips least.
+
+        `ranges` is the full sanitized scan starting at self.angle_min. The
+        strip needs it because its edges reach outside the front FOV.
 
         Returns None only when the map itself is unusable, which leaves the
         caller on the old gap search. When the map IS usable but nothing
@@ -269,7 +299,16 @@ class FTG:
         if probe.size == 0:
             return None
 
+        if ranges is None:
+            points, first = proc, base_angle
+        else:
+            points, first = np.asarray(ranges, dtype=float), self.angle_min
+        point_angles = first + np.arange(len(points)) * self.angle_inc
+        real = points < self.MAX_LIDAR_DIST     # the clip value is no return
+        points, point_angles = points[real], point_angles[real]
+
         best = best_score = None
+        clipping = clipping_key = None
         longest = None
         longest_reach = -1.0
         for i in range(0, len(proc), step):
@@ -278,6 +317,9 @@ class FTG:
                 continue
             bearing = base_angle + i * self.angle_inc
             heading = yaw + bearing
+            room, miss = self._swept_clearance(
+                points * np.cos(point_angles - bearing),
+                points * np.sin(point_angles - bearing))
             # Never probe past what the scan can vouch for: beyond the beam's
             # own return the map would be answering about the far side of
             # whatever is standing there.
@@ -292,12 +334,23 @@ class FTG:
                 if on_map > longest_reach:
                     longest_reach, longest = on_map, i
                 continue
-            score = min(beam, self.MAP_PROBE_M) - self.FORWARD_BIAS * abs(bearing)
+            if math.isfinite(miss):
+                key = (miss, -abs(bearing))
+                if clipping_key is None or key > clipping_key:
+                    clipping_key, clipping = key, i
+                continue
+            # The beam only breaks ties: boxed in, every heading has about the
+            # same room, and the one with an opening down its middle is better.
+            score = (min(beam, room, self.MAP_PROBE_M)
+                     + 0.1 * min(beam, self.MAP_PROBE_M)
+                     - self.FORWARD_BIAS * abs(bearing))
             if best_score is None or score > best_score:
                 best_score, best = score, i
 
         if best is not None:
             return best
+        if clipping is not None:
+            return clipping
         return longest
 
     def process_lidar(self, ranges, angle_min=None, angle_increment=None,
@@ -359,7 +412,8 @@ class FTG:
         # the two side by side are how this gets judged on the car.
         if self.USE_MAP and pose is not None and grid is not None \
                 and getattr(grid, 'ready', False):
-            on_map = self._choose_heading_on_map(proc, base_angle, pose, grid)
+            on_map = self._choose_heading_on_map(
+                proc, base_angle, pose, grid, ranges=r)
             if on_map is not None:
                 mid = on_map
 
